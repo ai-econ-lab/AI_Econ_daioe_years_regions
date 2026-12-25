@@ -30,13 +30,11 @@ DATA_DIR = ROOT / "data"
 DATA_DIR.mkdir(exist_ok=True)
 
 # joseph-data/07_translate_ssyk was renamed and transferred; it is now
-# ai-econ-lab/daioe_translations. Pinned to the commit that last changed the
-# translated file (2026-12-25), so a run only picks up new DAIOE scores when
-# this constant is bumped in a commit of its own.
-DAIOE_COMMIT = "892cd42fb2b70e5760a11eb8233607c6a8296222"
+# ai-econ-lab/daioe_translations. Read from its main branch, so every run uses
+# the latest DAIOE scores.
 DAIOE_SOURCE = (
-    "https://raw.githubusercontent.com/ai-econ-lab/daioe_translations/"
-    f"{DAIOE_COMMIT}/03_translated_files/daioe_ssyk2012_translated.parquet"
+    "https://raw.githubusercontent.com/ai-econ-lab/daioe_translations/main/"
+    "03_translated_files/daioe_ssyk2012_translated.parquet"
 )
 SCB_SOURCE = DATA_DIR / "processed" / "ssyk12_aggregated_ssyk4_to_ssyk1.parquet"
 
