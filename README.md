@@ -120,7 +120,7 @@ a newer vintage would show up.
 
 Sourced from
 [`ai-econ-lab/daioe_translations`](https://github.com/ai-econ-lab/daioe_translations)
-(`03_translated_files/daioe_ssyk2012_translated.csv`), which translates
+(`03_translated_files/daioe_ssyk2012_translated.parquet`), which translates
 occupational AI-exposure scores onto SSYK2012 4-digit codes. Scores are
 provided per year and per AI application/benchmark domain (columns prefixed
 `daioe_`):
@@ -159,7 +159,7 @@ needed.
 
 `daioe_pull/main.py` performs the core merge:
 
-1. Load DAIOE (CSV) and SCB SSYK12-aggregated employment (parquet) lazily.
+1. Load DAIOE and SCB SSYK12-aggregated employment (both parquet) lazily.
 2. Compute 1/3/5-year employment changes per occupation/county/sex group.
 3. Derive SSYK2012 hierarchy codes (`code_1`…`code_4`) from the 4-digit
    DAIOE occupation code.
