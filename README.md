@@ -141,7 +141,7 @@ table are combined, since SCB revised its table ID over time:
 
 Sourced from
 [`ai-econ-lab/daioe_translations`](https://github.com/ai-econ-lab/daioe_translations)
-(`03_translated_files/daioe_ssyk2012_translated.csv`), which translates
+(`03_translated_files/daioe_ssyk2012_translated.parquet`), which translates
 occupational AI-exposure scores onto SSYK2012 4-digit codes, one column
 per year per AI application/benchmark domain (prefixed `daioe_`):
 
@@ -180,7 +180,7 @@ administrative-capital city centre, **not** a computed area centroid.
 
 `daioe_pull/main.py` performs the core merge:
 
-1. Load DAIOE (CSV) and SCB SSYK12-aggregated employment (parquet)
+1. Load DAIOE and SCB SSYK12-aggregated employment (both parquet)
    lazily.
 2. Compute 1/3/5-year employment changes per occupation/county/sex
    group.
