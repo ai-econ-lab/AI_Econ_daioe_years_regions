@@ -151,9 +151,8 @@ per year per AI application/benchmark domain (prefixed `daioe_`):
 (language modelling), `translat` (translation), `speechrec` (speech
 recognition), `genai` (generative AI).
 
-The pipeline reads the file at a pinned commit of that repository (the
-`DAIOE_COMMIT` constant in `daioe_pull/main.py`), not its moving `main`
-branch, so new scores enter the dataset when that constant is bumped.
+The pipeline reads the file from the `main` branch of that repository, so
+new scores enter the dataset the next time the pipeline runs.
 
 The DAIOE source covers a limited span of years; `daioe_pull/main.py`
 extends the series forward to match the latest SCB year by repeating the
