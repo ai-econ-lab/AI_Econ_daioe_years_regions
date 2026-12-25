@@ -11,7 +11,7 @@ and the final merged dataset, see the `development` branch's README.
 
 1. Loads DAIOE scores from
    [`ai-econ-lab/daioe_translations`](https://github.com/ai-econ-lab/daioe_translations)
-   (`daioe_ssyk2012_translated.csv`) and this branch's own
+   (`daioe_ssyk2012_translated.parquet`) and this branch's own
    `data/processed/ssyk12_aggregated_ssyk4_to_ssyk1.parquet` (committed here
    by `scb_pull`'s workflow) lazily.
 2. Computes 1/3/5-year employment changes per occupation/county/sex group.

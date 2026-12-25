@@ -31,12 +31,12 @@ DATA_DIR.mkdir(exist_ok=True)
 
 # joseph-data/07_translate_ssyk was renamed and transferred; it is now
 # ai-econ-lab/daioe_translations. Pinned to the commit that last changed the
-# translated file (2026-04-23), so a run only picks up new DAIOE scores when
+# translated file (2026-12-25), so a run only picks up new DAIOE scores when
 # this constant is bumped in a commit of its own.
-DAIOE_COMMIT = "e4f265e7c2a4a225f0c1bef0e3f565d1123dc503"
+DAIOE_COMMIT = "892cd42fb2b70e5760a11eb8233607c6a8296222"
 DAIOE_SOURCE = (
     "https://raw.githubusercontent.com/ai-econ-lab/daioe_translations/"
-    f"{DAIOE_COMMIT}/03_translated_files/daioe_ssyk2012_translated.csv"
+    f"{DAIOE_COMMIT}/03_translated_files/daioe_ssyk2012_translated.parquet"
 )
 SCB_SOURCE = DATA_DIR / "processed" / "ssyk12_aggregated_ssyk4_to_ssyk1.parquet"
 
@@ -194,8 +194,8 @@ def build_scb_employment_changes(scb_lf: pl.LazyFrame) -> pl.LazyFrame:
 def build_daioe_ssyk12(daioe_lf: pl.LazyFrame) -> pl.LazyFrame:
     """Derive SSYK2012 hierarchy codes and filter to SSYK12 publication years."""
     return (
-        # The source CSV carries literal NaN for unscored occupations; NaN
-        # would propagate through every mean/sum above it, so make it null.
+        # Unscored occupations are null in the source parquet; NaN
+        # would propagate through every mean/sum above it, so guard against it.
         daioe_lf.with_columns((cs.starts_with("daioe_") & cs.float()).fill_nan(None))
         .with_columns(
             pl.col("ssyk2012_4").str.slice(0, i).alias(f"code_{i}") for i in range(1, 5)
@@ -277,7 +277,7 @@ def build_exposure_levels(
 
 def main() -> None:
     # --- 1. Load sources lazily ---
-    daioe_lf = pl.scan_csv(DAIOE_SOURCE)
+    daioe_lf = pl.scan_parquet(DAIOE_SOURCE)
     scb_lf = pl.scan_parquet(SCB_SOURCE)
 
     # --- 2. SCB: employment changes ---

@@ -52,7 +52,7 @@ SORT_KEY = ["level", "ssyk_code", "age", "sex", "year"]
 
 def main() -> None:
     # --- 1. Load sources lazily ---
-    daioe_lf = pl.scan_csv(DAIOE_SOURCE)
+    daioe_lf = pl.scan_parquet(DAIOE_SOURCE)
     scb_lf = pl.scan_parquet(SCB_SOURCE)
 
     # --- 2. SCB: employment changes (grouped by whatever dims are present,
