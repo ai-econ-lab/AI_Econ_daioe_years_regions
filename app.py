@@ -52,6 +52,7 @@ with ui.sidebar(title="Controls", width=300):
         sep="",
         animate=True,
     )
+    ui.p(APP_TEXT.year_hint, class_=HINT)
     ui.input_radio_buttons("sex", "Sex", TAXONOMY.sex_labels, inline=True)
     ui.input_radio_buttons("level", "Occupation level", data.level_labels(DATASET))
     ui.p(APP_TEXT.level_hint, class_=HINT)
@@ -90,7 +91,8 @@ with ui.card(full_screen=True):
         ui.span(APP_TEXT.card_title)
         with ui.popover(placement="bottom"):
             fa.icon_svg("circle-info", height="1.2em")
-            APP_TEXT.popover  # noqa: B018 (Express displays bare expressions)
+            ui.p(APP_TEXT.popover)
+            ui.p(APP_TEXT.popover_employment, class_="mb-0")
 
     @render_altair
     def county_map():

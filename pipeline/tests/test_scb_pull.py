@@ -1,93 +1,17 @@
 """Tests for scb.api, scb.regional and scb.national_age with a stand-in SCB."""
 
-from itertools import product
+from json import JSONDecodeError
 from typing import Any
 
 import polars as pl
 import pytest
+from scb_stand_in import NATIONAL, REGIONAL, SEX, TABLES, FakeSCB
 
 from scb import api
 from scb.api import fetch_table, find_key, pull_tables, warn_on_unfetched_tables
 from scb.config import TableSpec
 from scb.national_age import fetch_national_age
 from scb.regional import fetch_regional
-
-REGIONAL: TableSpec = ("en", "AM", "AM0208", "AM0208M", "REGIONAL")
-NATIONAL: TableSpec = ("en", "AM", "AM0208", "AM0208E", "NATIONAL")
-
-OCCUPATION: dict[str, str] = {
-    "2512": "Developers",
-    "2511": "Analysts",
-    "0002": "occupations unidentifiable",
-    "0000": "all occupations",
-}
-SEX: dict[str, str] = {"1": "men", "2": "women"}
-OBSERVATIONS: dict[str, str] = {"N1": "Number"}
-
-# Variables of each stand-in table, in the order SCB uses for its row keys.
-TABLES: dict[str, dict[str, dict[str, str]]] = {
-    "REGIONAL": {
-        "region": {
-            "00": "Sweden",
-            "03": "Uppsala county",
-            "01": "Stockholm county",
-            "99": "County unknown",
-        },
-        "occupation (SSYK 2012)": OCCUPATION,
-        "sex": SEX,
-        "observations": OBSERVATIONS,
-        "year": {"2020": "2020", "2021": "2021"},
-    },
-    "NATIONAL": {
-        "occupation (SSYK 2012)": OCCUPATION,
-        "level of education SUN 2020": {"1": "primary", "2": "secondary"},
-        "age": {"16-24": "16–24 years", "065-69": "65–69 years"},
-        "sex": SEX,
-        "observations": OBSERVATIONS,
-        "year": {"2020": "2020"},
-    },
-}
-
-
-class FakeSCB:
-    """Mimic pyscbwrapper's SCB class: answer the query that was set."""
-
-    values: dict[tuple[str, ...], str] = {}
-    created: list[FakeSCB] = []
-
-    def __init__(self, *spec: str) -> None:
-        """Accept a table specification, like the real class."""
-        self.variables = TABLES[spec[-1]]
-        self.query: dict[str, list[str]] = {}
-        self.created.append(self)
-
-    def info(self) -> dict[str, Any]:
-        """Return the codes and labels of each variable."""
-        return {
-            "variables": [
-                {"text": name, "values": [*labels], "valueTexts": [*labels.values()]}
-                for name, labels in self.variables.items()
-            ],
-        }
-
-    def set_query(self, **query: list[str]) -> None:
-        """Translate the labels in the query to codes, like the real class."""
-        self.query = {
-            name: [code for code, label in labels.items() if label in query[short]]
-            for name, labels in self.variables.items()
-            if (short := name.replace(" ", "")) in query
-        }
-
-    def get_data(self) -> dict[str, Any]:
-        """Return one row per selected combination, zero unless set in values."""
-        names = [name for name in self.query if name != "observations"]
-        keys = product(*(self.query[name] for name in names))
-        return {
-            "columns": [{"text": name} for name in [*names, "Number"]],
-            "data": [
-                {"key": [*key], "values": [self.values.get(key, "0")]} for key in keys
-            ],
-        }
 
 
 @pytest.fixture
@@ -96,6 +20,14 @@ def fake_scb(monkeypatch: pytest.MonkeyPatch) -> type[FakeSCB]:
     monkeypatch.setattr(api, "SCB", FakeSCB)
     monkeypatch.setattr(FakeSCB, "created", [])
     return FakeSCB
+
+
+@pytest.fixture(autouse=True)
+def waits(monkeypatch: pytest.MonkeyPatch) -> list[float]:
+    """Record the waits between tries instead of sleeping."""
+    recorded: list[float] = []
+    monkeypatch.setattr(api.time, "sleep", recorded.append)
+    return recorded
 
 
 def test_find_key_ignores_case_and_reports_missing_variables() -> None:
@@ -191,19 +123,83 @@ def test_fetch_table_stops_without_matching_labels(fake_scb: type[FakeSCB]) -> N
 def test_fetch_table_stops_on_a_sex_total(
     fake_scb: type[FakeSCB],
     monkeypatch: pytest.MonkeyPatch,
+    waits: list[float],
 ) -> None:
-    """A total next to men and women would count everyone twice."""
+    """A total next to men and women would count everyone twice; no retry helps."""
     sexes = {**SEX, "1+2": "total"}
     monkeypatch.setitem(TABLES, "NATIONAL", {**TABLES["NATIONAL"], "sex": sexes})
     with pytest.raises(RuntimeError, match="total"):
         fetch_national_age(NATIONAL)
+    assert waits == []
+
+
+@pytest.mark.parametrize("method", ["info", "set_query", "get_data"])
+@pytest.mark.parametrize(
+    "failure",
+    [
+        ConnectionError("SCB is unavailable"),
+        JSONDecodeError("Expecting value", "Too Many Requests", 0),
+        {},
+    ],
+    ids=["connection", "not JSON", "empty"],
+)
+def test_passing_failures_are_tried_again(
+    failure: Exception | dict[str, Any],
+    method: str,
+    fake_scb: type[FakeSCB],
+    monkeypatch: pytest.MonkeyPatch,
+    waits: list[float],
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    """Each call to SCB may fail twice without changing the table."""
+    expected = fetch_table(NATIONAL, "age")
+    answer = getattr(fake_scb, method)
+    failures = [failure, failure]
+
+    def flaky(self: FakeSCB, **query: list[str]) -> Any:
+        """Fail like SCB until no failures are left."""
+        if not failures:
+            return answer(self, **query)
+        reply = failures.pop()
+        if isinstance(reply, Exception):
+            raise reply
+        if method == "set_query":  # the real one reads the variables itself
+            raise KeyError("variables")
+        return reply
+
+    monkeypatch.setattr(fake_scb, method, flaky)
+
+    assert fetch_table(NATIONAL, "age").equals(expected)
+    assert len(waits) == 2
+    assert min(waits) > 10  # longer than SCB's window for counting calls
+    assert capsys.readouterr().out.count("NATIONAL: SCB call failed") == 2
+
+
+def test_fetch_table_stops_after_the_last_try(
+    fake_scb: type[FakeSCB],
+    monkeypatch: pytest.MonkeyPatch,
+    waits: list[float],
+) -> None:
+    """A lasting failure names the table and keeps the original error."""
+    failure = ConnectionError("SCB is unavailable")
+
+    def fail(self: FakeSCB) -> None:
+        """Fail on every call."""
+        raise failure
+
+    monkeypatch.setattr(fake_scb, "get_data", fail)
+
+    with pytest.raises(RuntimeError, match="NATIONAL: .* 4 tries") as caught:
+        fetch_table(NATIONAL, "age")
+    assert caught.value.__cause__ is failure
+    assert len(waits) == 3
 
 
 def test_fetch_table_stops_on_an_empty_reply(
     fake_scb: type[FakeSCB],
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    """A reply without rows is an error."""
+    """A reply that stays without rows is an error."""
     monkeypatch.setattr(fake_scb, "get_data", lambda self: {"columns": [], "data": []})
 
     with pytest.raises(RuntimeError, match="NATIONAL: SCB returned no data"):
@@ -228,6 +224,22 @@ def test_pull_tables_stops_when_one_table_fails() -> None:
     ]
     with pytest.raises(ConnectionError):
         pull_tables({"good": REGIONAL, "bad": (*REGIONAL[:4], "BROKEN")}, fetch)
+
+
+def test_folder_listing_is_tried_again(
+    fake_scb: type[FakeSCB],
+    monkeypatch: pytest.MonkeyPatch,
+    waits: list[float],
+) -> None:
+    """The check for new tables also survives an empty reply."""
+    known = {"id": "REGIONAL", "type": "t", "text": "Known", "updated": "2024"}
+    replies = iter([[], [known]])
+    monkeypatch.setitem(TABLES, REGIONAL[-2], {})
+    monkeypatch.setattr(fake_scb, "info", lambda self: next(replies))
+
+    warn_on_unfetched_tables({"known": REGIONAL})
+
+    assert len(waits) == 1
 
 
 @pytest.mark.parametrize("on_github", [True, False])
