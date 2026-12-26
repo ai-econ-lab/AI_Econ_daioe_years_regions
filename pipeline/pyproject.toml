@@ -1,0 +1,31 @@
+[project]
+name = "daioe-regions-pipeline"
+version = "0.1.0"
+description = "Builds the app's dataset from SCB employment, DAIOE AI exposure scores and county coordinates"
+requires-python = ">=3.14"
+dependencies = [
+    "polars>=1.39.3",
+    "pyscbwrapper>=0.1.2",
+]
+
+[dependency-groups]
+dev = [
+    "pytest>=9.1.1",
+    "ruff>=0.17.0",
+    "ty>=0.0.86",
+]
+# Only for rebuilding the county boundaries: see geo/boundaries.py
+boundaries = ["geopandas"]
+
+[tool.pytest.ini_options]
+pythonpath = ["."]
+testpaths = ["tests"]
+addopts = "-ra"
+
+[tool.ruff]
+extend = "../pyproject.toml"
+
+[tool.ty.rules]
+# geopandas is only installed with the optional `boundaries` group, so whether
+# the ignore on its import is needed depends on the environment.
+unused-ignore-comment = "ignore"
