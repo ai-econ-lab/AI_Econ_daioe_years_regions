@@ -19,7 +19,7 @@ A map of how exposed the workforce in each Swedish county is to AI. It combines 
 | Source | Content |
 | --- | --- |
 | [Swedish Occupational Register, SCB](https://www.scb.se/en/finding-statistics/statistics-by-subject-area/labour-market/labour-force-supply/the-swedish-occupational-register-with-statistics/) | Yearly employment by occupation, county and sex, and nationally by occupation, age and sex |
-| [DAIOE](https://ai-econlab.com/daioe/), from [daioe_translations](https://github.com/ai-econ-lab/daioe_translations) | AI exposure scores by occupation and year, for 11 AI applications |
+| [DAIOE](https://ai-econlab.com/daioe/), from [daioe_translations](https://github.com/ai-econ-lab/daioe_translations) | AI exposure scores by occupation and year, for 9 AI applications and 2 combined measures |
 | [County coordinates](pipeline/geo/README.md) | One map point per county |
 
 Download the newest files:
@@ -42,6 +42,8 @@ Each version is a dated release, `dataset-YYYY-MM-DD`, on the [releases page](ht
 - **2022 to 2023:** total employment rises by 8.9%, from 4.54 to 4.94 million, within `YREG60BAS`. The other yearly changes from 2014 to 2024 are between -1.1% and 3.1%.
 
 **AI exposure scores.** Scores are set by occupation and year, so an occupation has the same score in every county. After the last year of DAIOE scores, that year's scores are repeated up to the latest SCB year. They are not forecasts.
+
+**Score names.** Each score column contains one of these names: `allapps` (all applications combined), `genai` (generative AI), `lngmod` (language modeling), `readcompr` (reading comprehension), `translat` (translation), `speechrec` (speech recognition), `imgrec` (image recognition), `imggen` (image generation), `imgcompr` (image comprehension), `stratgames` (strategy games) and `videogames` (video games).
 
 **Averages and weights.** Columns ending in `_avg` are simple averages over the 4-digit occupations in a group. Columns ending in `_wavg` are weighted by national employment. `weight_sum` is the national employment in the occupation group that year, both sexes together. It repeats on every county row, so do not add it up across counties.
 
@@ -94,7 +96,7 @@ flowchart TB
     code["app.py, src/<br/>the app's code"]:::data
     release["Dated release<br/>for download"]:::result
 
-    subgraph deploy["sync_to_hub.yml, on every change to main"]
+    subgraph deploy["sync_to_hub.yml, on every change to main and daily"]
         direction LR
         tests["tests.yml<br/>run all tests"]:::step --> sync["copy the app to<br/>Hugging Face"]:::step
     end
@@ -118,11 +120,11 @@ flowchart TB
     linkStyle default stroke:#7e7e7e
 ```
 
-Grey boxes are data and code, white boxes are steps, and purple boxes are what users see.
+Gray boxes are data and code, white boxes are steps, and purple boxes are what users see.
 
 - **Data:** every Monday at 00:00 UTC, and when `pipeline/` changes, `pipeline.yml` rebuilds the data and checks it. If the data changed, it updates `data/` and publishes a new release.
 - **App:** every change to `main` is tested and then sent to the [Hugging Face Space](https://huggingface.co/spaces/ai-econ-lab/daioe-explorer-regions). To change something, open a pull request to `main`.
-- **Look:** `sync_brand.yml` copies the lab's colors and logo from [ai-econ-lab/brand](https://github.com/ai-econ-lab/brand) every day. Make changes there, not in `_brand.yml`.
+- **Look:** `sync_brand.yml` copies the lab's colors and logo from [ai-econ-lab/brand](https://github.com/ai-econ-lab/brand) every day. They reach the live app with the daily deployment. Make changes there, not in `_brand.yml`.
 
 | Folder | Content |
 | --- | --- |
