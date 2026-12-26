@@ -95,6 +95,15 @@ def test_wrong_county_count_fails(valid_dataset: pl.DataFrame) -> None:
     assert any("20 counties, expected 21" in message for message in result)
 
 
+def test_extra_sex_category_fails(valid_dataset: pl.DataFrame) -> None:
+    """A total for both sexes is reported."""
+    total = valid_dataset.filter(pl.col("sex") == "men").with_columns(
+        pl.lit("total").alias("sex")
+    )
+    result = check_structure(pl.concat([valid_dataset, total]))
+    assert any("3 sex categories, expected 2" in message for message in result)
+
+
 def test_missing_level_fails(valid_dataset: pl.DataFrame) -> None:
     """A missing SSYK level is reported."""
     result = check_structure(valid_dataset.filter(pl.col("level") != "SSYK3"))

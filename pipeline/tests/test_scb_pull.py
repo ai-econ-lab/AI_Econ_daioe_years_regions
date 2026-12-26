@@ -188,6 +188,17 @@ def test_fetch_table_stops_without_matching_labels(fake_scb: type[FakeSCB]) -> N
         fetch_table(REGIONAL, "region", label_suffix="municipality")
 
 
+def test_fetch_table_stops_on_a_sex_total(
+    fake_scb: type[FakeSCB],
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """A total next to men and women would count everyone twice."""
+    sexes = {**SEX, "1+2": "total"}
+    monkeypatch.setitem(TABLES, "NATIONAL", {**TABLES["NATIONAL"], "sex": sexes})
+    with pytest.raises(RuntimeError, match="total"):
+        fetch_national_age(NATIONAL)
+
+
 def test_fetch_table_stops_on_an_empty_reply(
     fake_scb: type[FakeSCB],
     monkeypatch: pytest.MonkeyPatch,

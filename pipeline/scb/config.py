@@ -27,6 +27,8 @@ NATIONAL_AGE_TABLES: dict[str, TableSpec] = {
 
 # SCB's codes for "occupations unidentifiable" and for a missing occupation.
 DROPPED_CODES: list[str] = ["0002", "0000"]
+# A total among them would count everyone twice.
+SEXES: set[str] = {"men", "women"}
 SSYK_DIGITS: tuple[int, ...] = (4, 3, 2, 1)
 
 # Columns that identify a row of a downloaded table, also its sort order.

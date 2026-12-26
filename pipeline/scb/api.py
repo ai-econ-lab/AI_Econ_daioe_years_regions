@@ -8,7 +8,7 @@ import polars as pl
 from pyscbwrapper import SCB
 
 from common import log
-from scb.config import DROPPED_CODES, TableSpec
+from scb.config import DROPPED_CODES, SEXES, TableSpec
 
 
 def warn_on_unfetched_tables(tables: dict[str, TableSpec]) -> None:
@@ -77,7 +77,8 @@ def fetch_table(
     Raises
     ------
     RuntimeError
-        If no label ends with ``label_suffix``, or SCB sends no rows.
+        If no label ends with ``label_suffix``, the sexes are not men and women,
+        or SCB sends no rows.
 
     """
     scb = SCB(*spec)
@@ -97,6 +98,11 @@ def fetch_table(
     }
     if not extra_labels:
         msg = f"{spec[-1]}: no '{extra}' label ends with '{label_suffix}'"
+        raise RuntimeError(msg)
+
+    sexes = set(variables[sex].values())
+    if sexes != SEXES:
+        msg = f"{spec[-1]}: sexes are {sorted(sexes)}, expected {sorted(SEXES)}"
         raise RuntimeError(msg)
 
     selection = {
