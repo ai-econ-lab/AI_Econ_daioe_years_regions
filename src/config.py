@@ -93,16 +93,25 @@ class AppText:
         "weighted by employment across SSYK 2012 occupations."
     )
     subindex_hint: str = "The AI application the exposure score refers to."
+    year_hint: str = (
+        "Employment (shown on hover) jumps in 2023. Most of this is a change in "
+        "the statistics, not real growth."
+    )
     level_hint: str = "Sets how detailed the occupation list below is."
     group_hint: str = (
         "Restricts the map to one group; 'All occupations' covers the whole workforce."
     )
     card_title: str = "Employment weighted AI exposure"
     popover: str = (
-        "Each county's colour is the average DAIOE exposure of its workers, "
+        "Each county's color is the average DAIOE exposure of its workers, "
         "weighted by employment across the SSYK4 occupations in the chosen "
         "group. The scale is refitted each year, so shades compare counties "
         "within a year, not across years."
+    )
+    popover_employment: str = (
+        "Total employment rises by about 9% from 2022 to 2023, but most of this is "
+        "not real growth. From 2023, Statistics Sweden (SCB) covers ages 16 to 69 "
+        "instead of 16 to 64, and estimates occupations that were missing before."
     )
 
 
