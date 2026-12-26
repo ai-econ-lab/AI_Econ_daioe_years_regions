@@ -1,7 +1,7 @@
 [project]
 name = "daioe-regions"
 version = "0.1.0"
-description = "County map of AI exposure (DAIOE) and employment in Sweden, plus the pipeline steps that build its dataset."
+description = "County map of AI exposure (DAIOE) and employment in Sweden"
 readme = "README.md"
 requires-python = ">=3.14"
 dependencies = [
@@ -13,15 +13,6 @@ dependencies = [
     "shinywidgets>=0.8.1",
 ]
 
-[project.scripts]
-daioe-merge-geo = "daioe_regions.pipeline.merge_geo:main"
-daioe-validate = "daioe_regions.pipeline.validate:main"
-daioe-schema = "daioe_regions.pipeline.export_schema:main"
-
-[build-system]
-requires = ["uv_build>=0.13,<0.14"]
-build-backend = "uv_build"
-
 [dependency-groups]
 dev = [
     "pytest>=9.1.1",
@@ -29,7 +20,6 @@ dev = [
     "ty>=0.0.86",
     "websockets>=16.0",
 ]
-boundaries = ["geopandas"]
 
 [tool.ruff]
 line-length = 88
@@ -42,14 +32,13 @@ select = ["E", "F", "W", "I", "B", "UP", "PTH", "D"]
 convention = "pep257"
 
 [tool.ruff.lint.per-file-ignores]
-"tests/**" = ["D"]
+"**/tests/**" = ["D"]
 "app.py" = ["D100"]  # Express would render a module docstring as page content
 
 [tool.pytest.ini_options]
+pythonpath = ["."]
 testpaths = ["tests"]
 addopts = "-ra"
 
-[tool.ty.rules]
-# geopandas is only installed with the optional `boundaries` group, so whether
-# the ignore on its import is needed depends on the environment.
-unused-ignore-comment = "ignore"
+[tool.ty.src]
+exclude = ["pipeline"]  # a separate project with its own environment

@@ -7,8 +7,8 @@ from shiny import reactive
 from shiny.express import app_opts, input, ui
 from shinywidgets import render_altair
 
-from daioe_regions import charts, data
-from daioe_regions.config import APP_TEXT, MAP_STYLE, PATHS, TAXONOMY
+from src import charts, data
+from src.config import APP_TEXT, MAP_STYLE, PATHS, TAXONOMY
 
 DATASET = data.load_dataset()
 BOUNDARIES = data.load_boundaries()

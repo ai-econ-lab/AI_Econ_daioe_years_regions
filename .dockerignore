@@ -1,21 +1,17 @@
-# Virtual environment, rebuilt inside the image
-.venv/
+# Virtual environments, rebuilt inside the image
+**/.venv/
 
 # Python and tool caches
-__pycache__/
-*.pyc
+**/__pycache__/
+**/*.py[co]
 .ruff_cache/
 .pytest_cache/
 
 # Git and CI
 .git/
+.gitignore
 .github/
 
-# Not needed at runtime
+# Not part of the app
+pipeline/
 tests/
-
-# Pipeline intermediates and generated files; the image copies the two data
-# files it needs by name.
-data/daioe_scb_years_all_levels.parquet
-data/county_coordinates.parquet
-data/schema.json

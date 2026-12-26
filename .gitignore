@@ -1,5 +1,13 @@
-*__pycache__/
-*.ruff_cache/
-*.venv/
-# Claude Code local settings and state
+# Python
+__pycache__/
+*.py[oc]
+.venv/
+.pytest_cache/
+.ruff_cache/
+
+# Pipeline output; the app's dataset in data/ is tracked
+pipeline/data/
+
+# Local tools
+.vscode/
 .claude/

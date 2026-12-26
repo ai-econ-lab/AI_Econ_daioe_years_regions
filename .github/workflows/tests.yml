@@ -1,0 +1,65 @@
+name: Tests
+
+on:
+  pull_request:
+  workflow_call:  # sync_to_hub.yml runs the tests before every deployment
+
+permissions:
+  contents: read
+
+env:
+  # main when deploying: the pipeline may just have added a new dataset.
+  REF: ${{ github.event_name == 'pull_request' && github.ref || 'main' }}
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - folder: "."
+            code: app.py src tests
+          - folder: pipeline
+            code: "."
+    defaults:
+      run:
+        working-directory: ${{ matrix.folder }}
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          ref: ${{ env.REF }}
+      - uses: astral-sh/setup-uv@v7
+      - run: uv run --frozen ruff check ${{ matrix.code }}
+      - run: uv run --frozen ruff format --check ${{ matrix.code }}
+      - run: uv run --frozen ty check
+      - run: uv run --frozen pytest
+
+  # The Space builds this same image, so a broken Dockerfile stops here.
+  docker:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          ref: ${{ env.REF }}
+
+      - name: Build the image
+        run: docker build -t app:ci .
+
+      - name: Run it and request the app
+        run: |
+          set -euo pipefail
+          docker run -d --name app -p 7860:7860 app:ci
+          # Retry while the app starts.
+          curl -fsS --retry 30 --retry-delay 2 --retry-all-errors \
+            -o /dev/null http://localhost:7860/
+          curl -fsS -o /dev/null http://localhost:7860/logos/lab.svg
+          docker logs app > app.log 2>&1
+          if grep -q Traceback app.log; then
+            echo "::error::The app logged a traceback."
+            exit 1
+          fi
+
+      - name: Show the container logs
+        if: failure()
+        run: docker logs app
