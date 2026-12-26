@@ -75,14 +75,14 @@ EMPLOYMENT = (
     Column(
         "weight_sum",
         pl.Int64,
-        "National SSYK4 total repeated per SSYK code, not county specific",
+        "National employment in the occupation group, repeated by county and sex",
         minimum=0,
     ),
 )
 
 GEOGRAPHY = (
-    Column("county_lat", pl.Float64, "County centroid latitude"),
-    Column("county_lon", pl.Float64, "County centroid longitude"),
+    Column("county_lat", pl.Float64, "Latitude of the county's capital city"),
+    Column("county_lon", pl.Float64, "Longitude of the county's capital city"),
 )
 
 

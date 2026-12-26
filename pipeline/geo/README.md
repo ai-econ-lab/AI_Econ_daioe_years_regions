@@ -14,8 +14,7 @@ geodata.
   cross-checked against [Wikipedia, "Counties of
   Sweden"](https://en.wikipedia.org/wiki/Counties_of_Sweden) (revision of
   29 May 2026). Swedish counties and their capitals are stable
-  administrative facts and have not changed since Skåne, Halland and
-  Gotland's most recent reorganizations decades ago.
+  administrative facts.
 - **Coordinates**: compiled from commonly published city-center
   coordinates for each capital (e.g. as listed on each city's Wikipedia
   page or a geocoding reference such as
