@@ -10,6 +10,50 @@ pinned: false
 
 # DAIOE Regions Explorer: Swedish Counties
 
+```mermaid
+flowchart TB
+    accTitle: How the data and the app are updated
+    accDescr: SCB employment, DAIOE scores and county coordinates go through a weekly pipeline of four steps. If the data changed, the result is saved in the data folder and published as a dated release. The data and the app code are tested and then sent to the live app on Hugging Face.
+
+    employment["SCB employment"]:::data
+    scores["DAIOE scores"]:::data
+    points["County coordinates"]:::data
+
+    subgraph pipeline["pipeline.yml, every Monday"]
+        direction LR
+        scb["pipeline/scb<br/>download employment"]:::step --> daioe["pipeline/daioe<br/>add AI scores"]:::step --> geo["pipeline/geo<br/>add coordinates"]:::step --> validate["pipeline/validate.py<br/>check the data"]:::step
+    end
+
+    dataset["data/<br/>the app's dataset"]:::data
+    code["app.py, src/<br/>the app's code"]:::data
+    release["Dated release<br/>for download"]:::result
+
+    subgraph deploy["sync_to_hub.yml, on every change to main and daily"]
+        direction LR
+        tests["tests.yml<br/>run all tests"]:::step --> sync["copy the app to<br/>Hugging Face"]:::step
+    end
+
+    app["Live app"]:::result
+
+    employment --> pipeline
+    scores --> pipeline
+    points --> pipeline
+    pipeline -->|if the data changed| release
+    pipeline -->|if the data changed| dataset
+    dataset --> deploy
+    code --> deploy
+    deploy --> app
+
+    classDef data fill:#e4e4e4,stroke:#4e4e4e,color:#1a1a1a
+    classDef step fill:#ffffff,stroke:#4e4e4e,color:#1a1a1a
+    classDef result fill:#dccfe9,stroke:#6a408d,color:#1a1a1a
+    style pipeline fill:none,stroke:#7e7e7e
+    style deploy fill:none,stroke:#7e7e7e
+    linkStyle default stroke:#7e7e7e
+```
+
+Gray boxes are data and code, white boxes are steps, and purple boxes are what users see.
+
 A map of how exposed the workforce in each Swedish county is to AI. It combines yearly employment by occupation, county and sex with AI exposure scores, for occupations at all four SSYK 2012 levels. The dataset behind the map can be downloaded below.
 
 **[Open the app](https://ai-econ-lab-daioe-explorer-regions.hf.space)**
@@ -80,50 +124,6 @@ uv run --directory pipeline python main.py
 ```
 
 ## How the repository is set up
-
-```mermaid
-flowchart TB
-    accTitle: How the data and the app are updated
-    accDescr: SCB employment, DAIOE scores and county coordinates go through a weekly pipeline of four steps. If the data changed, the result is saved in the data folder and published as a dated release. The data and the app code are tested and then sent to the live app on Hugging Face.
-
-    employment["SCB employment"]:::data
-    scores["DAIOE scores"]:::data
-    points["County coordinates"]:::data
-
-    subgraph pipeline["pipeline.yml, every Monday"]
-        direction LR
-        scb["pipeline/scb<br/>download employment"]:::step --> daioe["pipeline/daioe<br/>add AI scores"]:::step --> geo["pipeline/geo<br/>add coordinates"]:::step --> validate["pipeline/validate.py<br/>check the data"]:::step
-    end
-
-    dataset["data/<br/>the app's dataset"]:::data
-    code["app.py, src/<br/>the app's code"]:::data
-    release["Dated release<br/>for download"]:::result
-
-    subgraph deploy["sync_to_hub.yml, on every change to main and daily"]
-        direction LR
-        tests["tests.yml<br/>run all tests"]:::step --> sync["copy the app to<br/>Hugging Face"]:::step
-    end
-
-    app["Live app"]:::result
-
-    employment --> pipeline
-    scores --> pipeline
-    points --> pipeline
-    pipeline -->|if the data changed| release
-    pipeline -->|if the data changed| dataset
-    dataset --> deploy
-    code --> deploy
-    deploy --> app
-
-    classDef data fill:#e4e4e4,stroke:#4e4e4e,color:#1a1a1a
-    classDef step fill:#ffffff,stroke:#4e4e4e,color:#1a1a1a
-    classDef result fill:#dccfe9,stroke:#6a408d,color:#1a1a1a
-    style pipeline fill:none,stroke:#7e7e7e
-    style deploy fill:none,stroke:#7e7e7e
-    linkStyle default stroke:#7e7e7e
-```
-
-Gray boxes are data and code, white boxes are steps, and purple boxes are what users see.
 
 - **Data:** every Monday at 00:00 UTC, and when `pipeline/` changes, `pipeline.yml` rebuilds the data and checks it. If the data changed, it updates `data/` and publishes a new release.
 - **App:** every change to `main` is tested and then sent to the [Hugging Face Space](https://huggingface.co/spaces/ai-econ-lab/daioe-explorer-regions). To change something, open a pull request to `main`.
