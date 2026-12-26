@@ -3,6 +3,8 @@ name: Sync to Hugging Face Hub
 on:
   push:
     branches: [main]
+  schedule:
+    - cron: "0 4 * * *"  # daily, to pick up brand changes from sync_brand.yml
   workflow_call:  # pipeline.yml, whose own pushes do not start this workflow
     secrets:
       HF_TOKEN:
