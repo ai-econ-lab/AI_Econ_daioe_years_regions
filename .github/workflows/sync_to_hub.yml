@@ -3,22 +3,38 @@ name: Sync to Hugging Face Hub
 on:
   push:
     branches: [main]
+  workflow_call:  # pipeline.yml, whose own pushes do not start this workflow
+    secrets:
+      HF_TOKEN:
+        required: true
+  workflow_dispatch:
 
-  schedule:
-    - cron: "50 0 * * *"  # daily at 00:50 UTC
-
-  workflow_dispatch: {}
-
-# The Space builds from main. Pushes made by the other workflows do not trigger
-# this one (they use the workflow token), so 04 and 05 dispatch it explicitly.
+permissions:
+  contents: read
 
 jobs:
+  tests:
+    uses: ./.github/workflows/tests.yml
+
   sync:
+    needs: tests
     runs-on: ubuntu-latest
+    # A push and the pipeline can both deploy. Let one upload finish before the
+    # next one starts, so the Space never gets a mix of two versions.
+    concurrency:
+      group: sync-to-hub
+      cancel-in-progress: false
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v6
+        with:
+          ref: main
       - uses: huggingface/hub-sync@v0.3.0
         with:
           github_repo_id: ${{ github.repository }}
           huggingface_repo_id: ai-econ-lab/daioe-explorer-regions
           hf_token: ${{ secrets.HF_TOKEN }}
+          # * also matches nested folders. Files that are excluded here or
+          # deleted from main are also deleted from the Space.
+          exclude: |
+            pipeline/*
+            tests/*

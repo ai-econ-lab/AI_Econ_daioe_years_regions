@@ -1,0 +1,138 @@
+name: Update the data
+
+on:
+  schedule:
+    - cron: "0 0 * * 1"  # Mondays at 00:00 UTC
+  push:
+    branches: [main]
+    paths:
+      - "pipeline/**"
+      - .github/workflows/pipeline.yml
+  workflow_dispatch:
+
+# One run at a time, and never stop one halfway through publishing.
+concurrency:
+  group: pipeline
+  cancel-in-progress: false
+
+permissions:
+  contents: write
+
+env:
+  DATASET: daioe_scb_years_all_levels_geo.parquet
+  NATIONAL_AGE: daioe_scb_national_age.parquet
+  # Prints how two parquet files differ, or nothing if they hold the same data.
+  # The data are compared rather than the file bytes: group averages are summed
+  # in a non-deterministic order, so a rerun can change the last bit of a float
+  # (about 1e-16 relative). The 1e-12 tolerance ignores only that noise.
+  # A file that cannot be read is an error, not a difference.
+  SHOW_CHANGES: |
+    import sys
+    import polars as pl
+    from polars.testing import assert_frame_equal
+    new, old = map(pl.read_parquet, sys.argv[1:])
+    try:
+        assert_frame_equal(new, old, rel_tol=1e-12, abs_tol=1e-12)
+    except AssertionError as error:
+        print(error)
+
+jobs:
+  update:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          ref: main
+      - uses: astral-sh/setup-uv@v7
+
+      - name: Test the pipeline
+        run: uv run --directory pipeline --frozen pytest
+
+      - name: Build the datasets from SCB, DAIOE and the county coordinates
+        run: uv run --directory pipeline --frozen python main.py
+
+      # Gate: if the dataset or the app's tests fail, the job stops before
+      # anything is committed, released or deployed.
+      - name: Check the dataset, and the app with it
+        run: |
+          set -euo pipefail
+          # Paths are relative to pipeline/, where the check runs.
+          uv run --directory pipeline --frozen python validate.py \
+            "data/${DATASET}" --previous "../data/${DATASET}"
+          # Keep main's file when only float noise differs. Otherwise every
+          # weekly run could add another copy of it to the git history.
+          changes=$(uv run --frozen python -c "${SHOW_CHANGES}" \
+            "pipeline/data/${DATASET}" "data/${DATASET}")
+          if [ -n "${changes}" ]; then
+            echo "The dataset changed: ${changes}"
+            cp "pipeline/data/${DATASET}" data/
+          fi
+          uv run --directory pipeline --frozen pytest tests/test_dataset.py
+          uv run --frozen pytest
+
+      - name: Commit the dataset if it changed
+        run: |
+          set -euo pipefail
+          git config user.name  "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          git add "data/${DATASET}"
+          if git diff --cached --quiet; then
+            echo "No changes to commit."
+            exit 0
+          fi
+          git commit -m "chore: update the dataset"
+          git pull --rebase origin main
+          git push origin main
+
+      # Each change of the data gets its own release, which never changes again,
+      # so it can be cited. The comparison is with the newest dated release, not
+      # with git: if a run stops after its commit, the next one still publishes.
+      # The tag points at main's newest commit, which has this same dataset.
+      - name: Publish a dated release if the data changed
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          # Each gh call is on its own line, so the run stops if it fails.
+          # Dated tags only: "Latest" can point to another kind of release.
+          dated=$(gh release list --exclude-drafts --limit 1000 --json tagName \
+            -q '[.[].tagName | select(startswith("dataset-2"))] | sort | .[]')
+          newest=$(tail -n 1 <<< "${dated}")
+          changes=""
+          if [ -z "${newest}" ]; then
+            changes="there is no dated release yet"
+          else
+            assets=$(gh release view "${newest}" --json assets -q '.assets[].name')
+            for file in "data/${DATASET}" "pipeline/data/${NATIONAL_AGE}"; do
+              name=$(basename "${file}")
+              if ! grep -qxF "${name}" <<< "${assets}"; then
+                changes+="${newest} has no ${name}. "
+                continue
+              fi
+              gh release download "${newest}" --pattern "${name}" --dir previous
+              changes+=$(uv run --frozen python -c "${SHOW_CHANGES}" \
+                "${file}" "previous/${name}")
+            done
+          fi
+          if [ -z "${changes}" ]; then
+            echo "The data are the same as in ${newest}."
+            exit 0
+          fi
+          echo "Publishing a new release: ${changes}"
+
+          version=$(date -u +%F)
+          if grep -qxF "dataset-${version}" <<< "${dated}"; then
+            version="${version}-$(date -u +%H%M)"  # second change on one day
+          fi
+          gh release create "dataset-${version}" \
+            "data/${DATASET}" "pipeline/data/${NATIONAL_AGE}" \
+            pipeline/data/schema.json \
+            --target main --latest \
+            --title "Dataset ${version}" \
+            --notes "The regional dataset, the national dataset by age and the schema as of ${version}. This release does not change, so cite it for a fixed version."
+
+  deploy:
+    needs: update
+    uses: ./.github/workflows/sync_to_hub.yml
+    secrets:
+      HF_TOKEN: ${{ secrets.HF_TOKEN }}

@@ -1,46 +1,65 @@
 name: Tests
 
 on:
-  push:
-    branches:
-      - development
   pull_request:
-    branches:
-      - development
-  workflow_dispatch: {}
+  workflow_call:  # sync_to_hub.yml runs the tests before every deployment
 
 permissions:
   contents: read
 
 env:
-  FORCE_JAVASCRIPT_ACTIONS_TO_NODE24: true
+  # main when deploying: the pipeline may just have added a new dataset.
+  REF: ${{ github.event_name == 'pull_request' && github.ref || 'main' }}
 
 jobs:
-  checks:
+  test:
     runs-on: ubuntu-latest
-
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - folder: "."
+            code: app.py src tests
+          - folder: pipeline
+            code: "."
+    defaults:
+      run:
+        working-directory: ${{ matrix.folder }}
     steps:
-      # Full history so the workflow copy test can read origin/main.
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v6
         with:
-          fetch-depth: 0
+          ref: ${{ env.REF }}
+      - uses: astral-sh/setup-uv@v7
+      - run: uv run --frozen ruff check ${{ matrix.code }}
+      - run: uv run --frozen ruff format --check ${{ matrix.code }}
+      - run: uv run --frozen ty check
+      - run: uv run --frozen pytest
 
-      - name: Install uv
-        uses: astral-sh/setup-uv@v7
+  # The Space builds this same image, so a broken Dockerfile stops here.
+  docker:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
         with:
-          enable-cache: true
+          ref: ${{ env.REF }}
 
-      - name: Install dependencies
-        run: uv sync --frozen
+      - name: Build the image
+        run: docker build -t app:ci .
 
-      - name: Lint
-        run: uv run --frozen ruff check app.py src tests
+      - name: Run it and request the app
+        run: |
+          set -euo pipefail
+          docker run -d --name app -p 7860:7860 app:ci
+          # Retry while the app starts.
+          curl -fsS --retry 30 --retry-delay 2 --retry-all-errors \
+            -o /dev/null http://localhost:7860/
+          curl -fsS -o /dev/null http://localhost:7860/logos/lab.svg
+          docker logs app > app.log 2>&1
+          if grep -q Traceback app.log; then
+            echo "::error::The app logged a traceback."
+            exit 1
+          fi
 
-      - name: Format
-        run: uv run --frozen ruff format --check app.py src tests
-
-      - name: Type check
-        run: uv run --frozen ty check
-
-      - name: Test
-        run: uv run --frozen pytest
+      - name: Show the container logs
+        if: failure()
+        run: docker logs app
