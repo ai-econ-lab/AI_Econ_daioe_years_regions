@@ -19,7 +19,7 @@ from websockets.exceptions import ConnectionClosed
 from websockets.sync.client import connect
 from websockets.sync.connection import Connection
 
-from daioe_regions.config import PATHS
+from src.config import PATHS
 
 STARTUP_SECONDS = 60
 QUIET_SECONDS = 2.5

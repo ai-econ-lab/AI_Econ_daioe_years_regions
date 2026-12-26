@@ -5,7 +5,7 @@ from typing import Any, cast
 import altair as alt
 import polars as pl
 
-from daioe_regions.config import MAP_STYLE
+from src.config import MAP_STYLE
 
 
 def colour_scale(values: pl.Series) -> alt.Scale:

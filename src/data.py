@@ -8,7 +8,7 @@ from typing import Any, cast
 import polars as pl
 import polars.selectors as cs
 
-from daioe_regions.config import PATHS, TAXONOMY
+from src.config import PATHS, TAXONOMY
 
 
 @cache

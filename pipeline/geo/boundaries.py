@@ -2,10 +2,10 @@
 
 Simplified boundaries for Sweden's 21 counties (lan), keyed by SCB county_code.
 
-Boundaries don't change, so this is not part of the pipeline. geopandas lives in
-its own dependency group so it stays out of the app's dependencies:
+Boundaries don't change, so the pipeline does not run this. geopandas lives in its
+own dependency group. Run from pipeline/:
 
-    uv run --group boundaries python -m daioe_regions.pipeline.build_boundaries
+    uv run --group boundaries python -m geo.boundaries
 
 Source: Natural Earth 10m admin-1 (public domain).
 """
@@ -16,7 +16,9 @@ from pathlib import Path
 
 import polars as pl
 
-from daioe_regions.config import PATHS
+from common import APP_DATA_DIR, DATASET
+
+BOUNDARIES: Path = APP_DATA_DIR / "sweden_counties.geojson"
 
 NATURAL_EARTH_URL = (
     "https://raw.githubusercontent.com/nvkelso/natural-earth-vector/master/"
@@ -53,7 +55,7 @@ def parse_args() -> argparse.Namespace:
     """Parse command line arguments."""
     parser = argparse.ArgumentParser(description=(__doc__ or "").split("\n\n")[0])
     parser.add_argument("--source", default=NATURAL_EARTH_URL)
-    parser.add_argument("--output", type=Path, default=PATHS.boundaries)
+    parser.add_argument("--output", type=Path, default=BOUNDARIES)
     parser.add_argument(
         "--tolerance",
         type=float,
@@ -77,7 +79,7 @@ def check_county_codes(
 
 def main() -> None:
     """Build the simplified county boundary GeoJSON and check it against the data."""
-    import geopandas as gpd  # ty: ignore[unresolved-import]  # optional group
+    import geopandas as gpd  # ty: ignore[import-not-found]  # optional group
 
     args = parse_args()
 
@@ -86,7 +88,7 @@ def main() -> None:
     sweden["county_code"] = sweden["iso_3166_2"].map(ISO_TO_SCB)
 
     dataset_codes = (
-        pl.read_parquet(PATHS.dataset, columns=["county_code"])
+        pl.read_parquet(APP_DATA_DIR / DATASET.name, columns=["county_code"])
         .get_column("county_code")
         .unique()
         .to_list()

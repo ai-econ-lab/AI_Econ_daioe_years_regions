@@ -1,10 +1,10 @@
-"""Map chart construction in daioe_regions.charts."""
+"""Map chart construction in src.charts."""
 
 import polars as pl
 import pytest
 
-from daioe_regions import charts
-from daioe_regions.config import MAP_STYLE
+from src import charts
+from src.config import MAP_STYLE
 
 BOUNDARIES = {
     "features": [

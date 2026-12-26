@@ -1,9 +1,9 @@
-# AI-SCB Year and Regions
+# County coordinates
 
 ## Data source: `county_coordinates.csv`
 
 `county_coordinates.csv` holds one representative point per Swedish county
-(SCB län code `01`–`25`): the city-centre coordinates of that county's
+(SCB län code `01`–`25`): the city-center coordinates of that county's
 administrative capital (*residensstad*), not a computed geometric centroid
 of the county's area. It is meant for map markers/labels, not survey-grade
 geodata.
@@ -15,8 +15,8 @@ geodata.
   Sweden"](https://en.wikipedia.org/wiki/Counties_of_Sweden) (revision of
   29 May 2026). Swedish counties and their capitals are stable
   administrative facts and have not changed since Skåne, Halland and
-  Gotland's most recent reorganisations decades ago.
-- **Coordinates**: compiled from commonly published city-centre
+  Gotland's most recent reorganizations decades ago.
+- **Coordinates**: compiled from commonly published city-center
   coordinates for each capital (e.g. as listed on each city's Wikipedia
   page or a geocoding reference such as
   [geodatos.net](https://www.geodatos.net/en/coordinates/sweden)), spot-checked

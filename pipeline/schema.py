@@ -1,14 +1,27 @@
 """Typed schema of the published dataset: the single definition of its columns.
 
-`daioe-validate` enforces it (names, dtypes, nullability, ranges), the tests build
-their fixtures from it, and the README table describes the same columns.
+validate.py enforces it (names, dtypes, nullability, ranges), export_schema.py
+publishes it as schema.json, and the tests build their fixtures from it.
 """
 
 from dataclasses import dataclass
 
 import polars as pl
 
-from daioe_regions.config import TAXONOMY
+# DAIOE sub-indices, in the column order of the dataset.
+DOMAINS = (
+    "allapps",
+    "genai",
+    "lngmod",
+    "readcompr",
+    "translat",
+    "speechrec",
+    "imgrec",
+    "imggen",
+    "imgcompr",
+    "stratgames",
+    "videogames",
+)
 
 
 @dataclass(frozen=True, slots=True)
@@ -120,7 +133,7 @@ def domain_columns(domain: str) -> tuple[Column, ...]:
 COLUMNS: tuple[Column, ...] = (
     *IDENTIFIERS,
     *EMPLOYMENT,
-    *(col for domain in TAXONOMY.subindices for col in domain_columns(domain)),
+    *(col for domain in DOMAINS for col in domain_columns(domain)),
     *GEOGRAPHY,
 )
 SCHEMA: dict[str, type[pl.DataType]] = {col.name: col.dtype for col in COLUMNS}

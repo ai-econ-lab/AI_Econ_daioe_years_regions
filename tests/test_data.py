@@ -1,9 +1,9 @@
-"""Aggregation maths and filters in daioe_regions.data."""
+"""Aggregation maths and filters in src.data."""
 
 import polars as pl
 import pytest
 
-from daioe_regions import data
+from src import data
 from tests.conftest import SUBINDEX
 
 BY_COUNTY = ["county_code", "county"]

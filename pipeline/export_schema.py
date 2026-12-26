@@ -1,11 +1,10 @@
 """Write the dataset schema as JSON, for publishing next to the parquet.
 
-04_development_to_main.yml runs this after validation and uploads the result to
-the dataset releases, so consumers get the same definition the gate enforces.
+Users of the dataset get the same definition that validate.py enforces.
 
-Usage:
-    daioe-schema
-    daioe-schema --output schema.json
+Usage, from pipeline/:
+    uv run python export_schema.py
+    uv run python export_schema.py --output schema.json
 """
 
 import argparse
@@ -13,19 +12,20 @@ import json
 from pathlib import Path
 from typing import Any
 
-from daioe_regions.config import PATHS, VALIDATION
-from daioe_regions.schema import COLUMNS
+from checks import EXPECTED_COUNTIES, EXPECTED_LEVELS, EXPECTED_SEXES, KEY
+from common import DATASET, SCHEMA_JSON
+from schema import COLUMNS
 
 
 def build_document() -> dict[str, Any]:
-    """Return the schema and dataset level rules as a JSON serialisable dict."""
+    """Return the schema and dataset level rules as a JSON serializable dict."""
     return {
-        "dataset": PATHS.dataset.name,
+        "dataset": DATASET.name,
         "rules": {
-            "key": list(VALIDATION.key),
-            "levels": sorted(VALIDATION.expected_levels),
-            "counties": VALIDATION.expected_counties,
-            "sexes": VALIDATION.expected_sexes,
+            "key": list(KEY),
+            "levels": sorted(EXPECTED_LEVELS),
+            "counties": EXPECTED_COUNTIES,
+            "sexes": EXPECTED_SEXES,
         },
         "columns": [
             {
@@ -46,18 +46,23 @@ def render() -> str:
     return json.dumps(build_document(), indent=2, ensure_ascii=False) + "\n"
 
 
+def write_schema(path: Path = SCHEMA_JSON) -> None:
+    """Write the schema JSON to a path, creating its folder if needed."""
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(render(), encoding="utf-8")
+    print(f"Wrote {path}")
+
+
 def main() -> None:
     """Write the schema JSON to the chosen path."""
     parser = argparse.ArgumentParser(description=(__doc__ or "").split("\n\n")[0])
     parser.add_argument(
         "--output",
         type=Path,
-        default=PATHS.data_dir / "schema.json",
+        default=SCHEMA_JSON,
         help="Where to write the schema JSON.",
     )
-    args = parser.parse_args()
-    args.output.write_text(render(), encoding="utf-8")
-    print(f"Wrote {args.output}")
+    write_schema(parser.parse_args().output)
 
 
 if __name__ == "__main__":

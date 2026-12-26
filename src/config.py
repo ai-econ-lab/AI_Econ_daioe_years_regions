@@ -1,4 +1,4 @@
-"""Constants shared across the app, charts and pipeline, as frozen dataclasses."""
+"""Constants shared across the app and its charts, as frozen dataclasses."""
 
 from dataclasses import dataclass, field
 from pathlib import Path
@@ -12,23 +12,13 @@ class Paths:
 
     @property
     def data_dir(self) -> Path:
-        """Folder holding the dataset, intermediates and boundaries."""
+        """Folder holding the dataset and boundaries."""
         return self.root / "data"
 
     @property
     def dataset(self) -> Path:
         """The merged parquet the app reads."""
         return self.data_dir / "daioe_scb_years_all_levels_geo.parquet"
-
-    @property
-    def daioe_intermediate(self) -> Path:
-        """The daioe/SCB intermediate published by the daioe_pull branch."""
-        return self.data_dir / "daioe_scb_years_all_levels.parquet"
-
-    @property
-    def coordinates(self) -> Path:
-        """County centroid coordinates published by the geo_pull branch."""
-        return self.data_dir / "county_coordinates.parquet"
 
     @property
     def boundaries(self) -> Path:
@@ -116,34 +106,7 @@ class AppText:
     )
 
 
-@dataclass(frozen=True, slots=True)
-class ValidationRules:
-    """Expectations the published dataset must meet before it is released."""
-
-    key: tuple[str, ...] = ("level", "ssyk_code", "county_code", "sex", "year")
-    expected_levels: frozenset[str] = frozenset({"SSYK1", "SSYK2", "SSYK3", "SSYK4"})
-    expected_counties: int = 21
-    expected_sexes: int = 2
-    # SSYK1 group 0 (armed forces) has no DAIOE scores, so it is legitimately
-    # null. Every other major group must have a finite score; a null here means
-    # NaN scores are propagating through the aggregation again.
-    guard_metric: str = "daioe_allapps_wavg"
-
-
-@dataclass(frozen=True, slots=True)
-class MergeSpec:
-    """How the geodata merge orders its output."""
-
-    # Canonical row order so identical data always serialises to identical
-    # bytes; without it, unstable ordering upstream reshuffled every write and
-    # made every run look like a data change to git.
-    sort_key: tuple[str, ...] = ("year", "county_code", "level", "ssyk_code", "sex")
-    coord_columns: tuple[str, ...] = ("county_code", "county_lat", "county_lon")
-
-
-PATHS = Paths(root=Path(__file__).resolve().parents[2])
+PATHS = Paths(root=Path(__file__).resolve().parents[1])
 TAXONOMY = Taxonomy()
 MAP_STYLE = MapStyle()
 APP_TEXT = AppText()
-VALIDATION = ValidationRules()
-MERGE = MergeSpec()
