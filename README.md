@@ -34,12 +34,15 @@ Each version is a dated release, `dataset-YYYY-MM-DD`, on the [releases page](ht
 
 ## Notes on the data
 
-**SCB tables.** Regional employment comes from three SCB tables: `YREG60` (2014 to 2018), `YREG60N` (2019 to 2021) and `YREG60BAS` (from 2020). Where they overlap, the newer table is used. Workers with an unspecified occupation are not included.
+**SCB tables.** Regional employment comes from three SCB tables: `YREG60` (2014 to 2018), `YREG60N` (2019 to 2021) and `YREG60BAS` (from 2020). Where they overlap, the newer table is used. Workers with an unknown occupation are not included. The regional file also leaves out workers with an unknown county; the national file includes them.
 
 **Breaks in the employment series.** The data is not adjusted for these breaks. Employment changes (`chg_*`, `pct_chg_*`) that span them include the jump.
 
-- **2019 to 2020:** the source changes from `YREG60N` to `YREG60BAS`. SCB describes the older tables as employees aged 16 to 64, and states no age limit for `YREG60BAS`. In the years covered by both, `YREG60BAS` has higher totals: 0.5% in 2020 and 0.6% in 2021.
-- **2022 to 2023:** total employment rises by 8.9%, from 4.54 to 4.94 million, within `YREG60BAS`. The other yearly changes from 2014 to 2024 are between -1.1% and 3.1%.
+- **2019 to 2020:** the source changes from `YREG60N` to `YREG60BAS`, which is based on a different SCB register. In the years covered by both, `YREG60BAS` has higher totals: 0.5% in 2020 and 0.6% in 2021.
+- **2022 to 2023:** total employment rises by 8.9%, from 4.54 to 4.94 million. Most of this is not real growth. From 2023, SCB covers ages 16 to 69 instead of 16 to 64, and estimates occupations that were missing before. Workers with an unknown occupation fell from about 258,000 to 27,000.
+- **2023 to 2024:** workers with an unknown county rose from about 5,000 to 36,000, so the changes by county are too low overall. In a few occupations the share is large: 69% of well drillers (`8113`) have no county in 2024.
+
+The other yearly changes in total employment from 2014 to 2022 are between -1.1% and 3.1%.
 
 **AI exposure scores.** Scores are set by occupation and year, so an occupation has the same score in every county. After the last year of DAIOE scores, that year's scores are repeated up to the latest SCB year. They are not forecasts.
 
