@@ -71,7 +71,7 @@ Download the newest files:
 | File | Content |
 | --- | --- |
 | [daioe_scb_years_all_levels_geo.parquet](https://github.com/ai-econ-lab/AI_Econ_daioe_years_regions/releases/latest/download/daioe_scb_years_all_levels_geo.parquet) | Regional data: occupation, county, sex and year |
-| [daioe_scb_national_age.parquet](https://github.com/ai-econ-lab/AI_Econ_daioe_years_regions/releases/latest/download/daioe_scb_national_age.parquet) | National data: occupation, age, sex and year. SCB does not publish age by region and occupation. |
+| [daioe_scb_national_age.parquet](https://github.com/ai-econ-lab/AI_Econ_daioe_years_regions/releases/latest/download/daioe_scb_national_age.parquet) | National data: occupation, age, sex and year. SCB publishes age by county only for 3-digit occupations, not for 4-digit ones. |
 | [schema.json](https://github.com/ai-econ-lab/AI_Econ_daioe_years_regions/releases/latest/download/schema.json) | Columns, types and value ranges of the regional file |
 
 Each version is a dated release, `regional-employment-ai-exposure-YYYY-MM-DD-HHMM` (UTC), on the [releases page](https://github.com/ai-econ-lab/AI_Econ_daioe_years_regions/releases). A dated release never changes, so cite its date and time when you use the data.
