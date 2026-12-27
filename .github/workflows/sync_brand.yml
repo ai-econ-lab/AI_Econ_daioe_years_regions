@@ -21,15 +21,34 @@ jobs:
           curl -fsSL https://raw.githubusercontent.com/ai-econ-lab/brand/main/_brand.yml -o _brand.yml
           curl -fsSL https://raw.githubusercontent.com/ai-econ-lab/brand/main/logos/lab.svg -o logos/lab.svg
 
+      # A commit made through GitHub's API is signed by GitHub. A plain
+      # `git commit` here would not be.
       - name: Commit if changed
+        env:
+          GH_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
-          git config user.name  "github-actions[bot]"
-          git config user.email "github-actions[bot]@users.noreply.github.com"
           git add _brand.yml logos/lab.svg
           if git diff --cached --quiet; then
             echo "Brand assets already in sync."
             exit 0
           fi
-          git commit -m "chore: sync brand assets from ai-econ-lab/brand [skip ci]"
-          git push
+          base64 -w0 _brand.yml > "${RUNNER_TEMP}/brand.b64"
+          base64 -w0 logos/lab.svg > "${RUNNER_TEMP}/logo.b64"
+          jq -n --rawfile brand "${RUNNER_TEMP}/brand.b64" \
+            --rawfile logo "${RUNNER_TEMP}/logo.b64" \
+            --arg repo "${GITHUB_REPOSITORY}" --arg branch "${GITHUB_REF_NAME}" \
+            --arg head "$(git rev-parse HEAD)" '{
+              query: "mutation($input: CreateCommitOnBranchInput!) {
+                createCommitOnBranch(input: $input) { commit { oid } } }",
+              variables: {input: {
+                branch: {repositoryNameWithOwner: $repo, branchName: $branch},
+                expectedHeadOid: $head,
+                message: {headline: "chore: sync brand assets from ai-econ-lab/brand [skip ci]"},
+                fileChanges: {additions: [
+                  {path: "_brand.yml", contents: $brand},
+                  {path: "logos/lab.svg", contents: $logo}
+                ]}
+              }}}' > "${RUNNER_TEMP}/commit.json"
+          gh api graphql --input "${RUNNER_TEMP}/commit.json" \
+            --jq '"Committed " + .data.createCommitOnBranch.commit.oid'
