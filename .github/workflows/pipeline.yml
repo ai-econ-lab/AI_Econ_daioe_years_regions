@@ -97,7 +97,7 @@ jobs:
           # Each gh call is on its own line, so the run stops if it fails.
           # Dated tags only: "Latest" can point to another kind of release.
           dated=$(gh release list --exclude-drafts --limit 1000 --json tagName \
-            -q '[.[].tagName | select(startswith("dataset-2"))] | sort | .[]')
+            -q '[.[].tagName | select(startswith("regional-employment-ai-exposure-2"))] | sort | .[]')
           newest=$(tail -n 1 <<< "${dated}")
           changes=""
           if [ -z "${newest}" ]; then
@@ -122,11 +122,11 @@ jobs:
           echo "Publishing a new release: ${changes}"
 
           version=$(date -u +%F-%H%M)  # UTC date and time
-          gh release create "dataset-${version}" \
+          gh release create "regional-employment-ai-exposure-${version}" \
             "data/${DATASET}" "pipeline/data/${NATIONAL_AGE}" \
             pipeline/data/schema.json \
             --target main --latest \
-            --title "Dataset ${version}" \
+            --title "Regional Employment and AI Exposure in Sweden, ${version}" \
             --notes "The regional dataset, the national dataset by age and the schema as of ${version}. This release does not change, so cite it for a fixed version."
 
   deploy:
