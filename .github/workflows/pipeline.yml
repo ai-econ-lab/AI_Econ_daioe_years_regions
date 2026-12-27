@@ -121,10 +121,7 @@ jobs:
           fi
           echo "Publishing a new release: ${changes}"
 
-          version=$(date -u +%F)
-          if grep -qxF "dataset-${version}" <<< "${dated}"; then
-            version="${version}-$(date -u +%H%M)"  # second change on one day
-          fi
+          version=$(date -u +%F-%H%M)  # UTC date and time
           gh release create "dataset-${version}" \
             "data/${DATASET}" "pipeline/data/${NATIONAL_AGE}" \
             pipeline/data/schema.json \
