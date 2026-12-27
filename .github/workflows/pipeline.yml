@@ -71,19 +71,32 @@ jobs:
           uv run --directory pipeline --frozen pytest tests/test_dataset.py
           uv run --frozen pytest
 
+      # A commit made through GitHub's API is signed by GitHub, so the release
+      # below points at a signed commit. A plain `git commit` here would not be.
       - name: Commit the dataset if it changed
+        env:
+          GH_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
-          git config user.name  "github-actions[bot]"
-          git config user.email "github-actions[bot]@users.noreply.github.com"
-          git add "data/${DATASET}"
-          if git diff --cached --quiet; then
+          if git diff --quiet -- "data/${DATASET}"; then
             echo "No changes to commit."
             exit 0
           fi
-          git commit -m "chore: update the dataset"
-          git pull --rebase origin main
-          git push origin main
+          head=$(git ls-remote --exit-code origin refs/heads/main | cut -f1)
+          base64 -w0 "data/${DATASET}" > "${RUNNER_TEMP}/dataset.b64"
+          jq -n --rawfile contents "${RUNNER_TEMP}/dataset.b64" \
+            --arg repo "${GITHUB_REPOSITORY}" --arg head "${head}" \
+            --arg path "data/${DATASET}" '{
+              query: "mutation($input: CreateCommitOnBranchInput!) {
+                createCommitOnBranch(input: $input) { commit { oid } } }",
+              variables: {input: {
+                branch: {repositoryNameWithOwner: $repo, branchName: "main"},
+                expectedHeadOid: $head,
+                message: {headline: "chore: update the dataset"},
+                fileChanges: {additions: [{path: $path, contents: $contents}]}
+              }}}' > "${RUNNER_TEMP}/commit.json"
+          gh api graphql --input "${RUNNER_TEMP}/commit.json" \
+            --jq '"Committed " + .data.createCommitOnBranch.commit.oid'
 
       # Each change of the data gets its own release, which never changes again,
       # so it can be cited. The comparison is with the newest dated release, not
@@ -102,17 +115,27 @@ jobs:
           changes=""
           if [ -z "${newest}" ]; then
             changes="there is no dated release yet"
+            changelog="This is the first release."
           else
+            changelog="Changes since the version of ${newest#regional-employment-ai-exposure-}:"
             assets=$(gh release view "${newest}" --json assets -q '.assets[].name')
             for file in "data/${DATASET}" "pipeline/data/${NATIONAL_AGE}"; do
               name=$(basename "${file}")
               if ! grep -qxF "${name}" <<< "${assets}"; then
                 changes+="${newest} has no ${name}. "
-                continue
+                section="- New file."
+              else
+                gh release download "${newest}" --pattern "${name}" --dir previous
+                section="- Unchanged."
+                difference=$(uv run --frozen python -c "${SHOW_CHANGES}" \
+                  "${file}" "previous/${name}")
+                if [ -n "${difference}" ]; then
+                  changes+="${difference}"
+                  section=$(uv run --frozen python pipeline/changelog.py \
+                    "${file}" "previous/${name}")
+                fi
               fi
-              gh release download "${newest}" --pattern "${name}" --dir previous
-              changes+=$(uv run --frozen python -c "${SHOW_CHANGES}" \
-                "${file}" "previous/${name}")
+              changelog+=$'\n\n'"### ${name}"$'\n\n'"${section}"
             done
           fi
           if [ -z "${changes}" ]; then
@@ -122,12 +145,19 @@ jobs:
           echo "Publishing a new release: ${changes}"
 
           version=$(date -u +%F-%H%M)  # UTC date and time
+          {
+            echo "Regional employment and AI exposure in Sweden as of ${version}. This release does not change, so cite it for a fixed version."
+            echo
+            echo "## Changelog"
+            echo
+            echo "${changelog}"
+          } > notes.md
           gh release create "regional-employment-ai-exposure-${version}" \
             "data/${DATASET}" "pipeline/data/${NATIONAL_AGE}" \
             pipeline/data/schema.json \
             --target main --latest \
             --title "Regional Employment and AI Exposure in Sweden, ${version}" \
-            --notes "The regional dataset, the national dataset by age and the schema as of ${version}. This release does not change, so cite it for a fixed version."
+            --notes-file notes.md
 
   deploy:
     needs: update
